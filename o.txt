@@ -1,0 +1,5 @@
+
+> start
+> tsx index.ts
+
+Express is running on http://localhost:3000
