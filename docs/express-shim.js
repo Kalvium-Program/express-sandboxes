@@ -108,7 +108,10 @@
 
         var i = 0;
         function fail(err, status) {
-          if (sent) return;
+          if (sent) {
+            if (typeof console !== "undefined") console.error((err && err.code ? "Error [" + err.code + "]: " : "") + (err && err.message ? err.message : String(err)));
+            return;
+          }
           var s = status || err.status || err.statusCode || 500;
           if (s === 500 && typeof console !== "undefined") console.error(err && err.stack ? err.stack : String(err));
           res.statusCode = s;
