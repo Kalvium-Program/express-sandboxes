@@ -21,6 +21,7 @@ app.get("/quotes", (req, res) => {
 });
 
 app.post("/quotes", (req, res) => {
+  console.log("req.body is", req.body);
   const text = req.body?.text;
   const author = req.body?.author ?? "Unknown";
 

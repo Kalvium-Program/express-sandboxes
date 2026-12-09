@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Express practice sandbox</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111827;background:#fff;font-size:14px}
+.app{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);height:100vh;min-height:520px}
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0}
+.left{border-right:1px solid #dce3eb}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f3f6f9;border-bottom:1px solid #dce3eb;flex-wrap:wrap}
+.bar .title{font-weight:600;margin-right:auto}
+button{font:inherit;cursor:pointer;border:1px solid #bfc9d4;background:#fff;color:#111827;border-radius:6px;padding:5px 11px}
+button:hover{background:#eef3f8}
+button.primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+button.primary:hover{background:#1e40af}
+.editor{position:relative;flex:1;min-height:0;display:flex;background:#f6f8fa}
+.gutter{padding:10px 8px 10px 10px;text-align:right;color:#8b97a5;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none;overflow:hidden;white-space:pre}
+textarea.code{flex:1;border:0;outline:0;resize:none;background:transparent;color:#111827;padding:10px 10px 10px 4px;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;tab-size:2}
+.hint{padding:7px 10px;background:#eff6ff;border-top:1px solid #bfdbfe;color:#1e3a8a;font-size:13px}
+.right{background:#fff}
+.sec{padding:8px 10px;border-bottom:1px solid #dce3eb}
+.sec h4{margin:0 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#4c5d6e}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:12px ui-monospace,Menlo,Consolas,monospace;padding:4px 8px;border-radius:999px}
+.chip.on{background:#dbeafe;border-color:#93c5fd}
+.row{display:flex;gap:6px;margin-top:8px}
+select,input{font:13px ui-monospace,Menlo,Consolas,monospace;border:1px solid #bfc9d4;border-radius:6px;padding:5px 7px;background:#fff;color:#111827}
+input{flex:1;min-width:0}
+textarea.body{width:100%;margin-top:6px;border:1px solid #bfc9d4;border-radius:6px;padding:6px 8px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;height:58px;resize:vertical}
+.out{flex:1;min-height:0;overflow:auto;padding:8px 10px;background:#fff}
+.term{background:#0f172a;color:#e2e8f0;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;max-height:112px;min-height:44px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.term .err{color:#fca5a5}.term .ok{color:#86efac}.term .dim{color:#94a3b8}
+.card{border:1px solid #dce3eb;border-radius:8px;margin-bottom:8px;overflow:hidden}
+.card .head{display:flex;gap:8px;align-items:center;padding:6px 9px;background:#f3f6f9;font:12.5px ui-monospace,Menlo,Consolas,monospace}
+.pill{padding:1px 8px;border-radius:999px;font-weight:700;color:#fff}
+.s2{background:#15803d}.s4{background:#b45309}.s5{background:#b91c1c}
+.card pre{margin:0;padding:8px 9px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;background:#fff}
+.card .meta{padding:0 9px 7px;color:#4c5d6e;font:12px ui-monospace,Menlo,Consolas,monospace}
+.empty{color:#6b7a8a;padding:6px 0}
+@media (max-width:760px){.app{grid-template-columns:1fr;height:auto}.left{border-right:0;border-bottom:1px solid #dce3eb}.editor{height:300px}.out{max-height:340px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="pane left">
+    <div class="bar"><span class="title" id="title">index.ts</span><button class="primary" id="run">Run server</button><button id="reset">Reset code</button></div>
+    <div class="editor"><div class="gutter" id="gutter"></div><textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+    <div class="hint" id="hint"></div>
+  </div>
+  <div class="pane right">
+    <div class="sec"><h4>Terminal</h4><div class="term" id="term"><span class="dim">Press Run server to start.</span></div></div>
+    <div class="sec">
+      <h4>Send a request</h4>
+      <div class="chips" id="chips"></div>
+      <div class="row"><select id="method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select><input id="path" value="/" aria-label="Path"><button class="primary" id="send">Send</button></div>
+      <textarea class="body" id="body" spellcheck="false" placeholder="JSON body (for POST)" aria-label="Request body"></textarea>
+    </div>
+    <div class="out" id="out"><div class="empty">Responses will show up here.</div></div>
+  </div>
+</div>
+<script type="module">
+import { transform } from "https://cdn.jsdelivr.net/npm/sucrase@3.35.0/+esm";
+import "./express-shim.js";
+
+const EXAMPLES = {
+  "first-server": {
+    title: "index.ts",
+    hint: "Try it: add a third route, such as <code>/about</code>, press <b>Run server</b>, then send a request to it.",
+    code: `import express from "express";
+
+const app = express();
+
+app.get("/", (req, res) => {
+  res.send("Hello from Express");
+});
+
+app.get("/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+app.listen(3000, () => {
+  console.log("Express is running on http://localhost:3000");
+});
+`,
+    reqs: [["GET", "/"], ["GET", "/health"], ["GET", "/nope"]],
+  },
+  "quotes-routes": {
+    title: "index.ts",
+    hint: "Try it: change the <code>404</code> to <code>410</code> in the last route, run again, and send <code>/nope</code>.",
+    code: `import express from "express";
+
+interface Quote {
+  id: number;
+  text: string;
+  author: string;
+}
+
+const quotes: Quote[] = [
+  { id: 1, text: "Make it work, then make it right.", author: "Kent Beck" },
+  { id: 2, text: "Simplicity is prerequisite for reliability.", author: "Edsger Dijkstra" },
+];
+
+const app = express();
+
+app.get("/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+app.get("/quotes", (req, res) => {
+  res.json(quotes);
+});
+
+app.get("/quotes/1", (req, res) => {
+  res.json(quotes[0]);
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: "Route not found" });
+});
+
+app.listen(3000, () => {
+  console.log("Express is running on http://localhost:3000");
+});
+`,
+    reqs: [["GET", "/health"], ["GET", "/quotes"], ["GET", "/quotes/1"], ["GET", "/nope"]],
+  },
+  "read-the-body": {
+    title: "index.ts",
+    hint: "Try it: put <code>//</code> in front of <code>app.use(express.json());</code>, run again, and send the <b>POST</b> again.",
+    code: `import express from "express";
+
+interface Quote {
+  id: number;
+  text: string;
+  author: string;
+}
+
+const quotes: Quote[] = [
+  { id: 1, text: "Make it work, then make it right.", author: "Kent Beck" },
+  { id: 2, text: "Simplicity is prerequisite for reliability.", author: "Edsger Dijkstra" },
+];
+
+const app = express();
+
+app.use(express.json());
+
+app.get("/quotes", (req, res) => {
+  res.json(quotes);
+});
+
+app.post("/quotes", (req, res) => {
+  console.log("req.body is", req.body);
+  const text = req.body?.text;
+  const author = req.body?.author ?? "Unknown";
+
+  if (typeof text !== "string" || text.trim() === "") {
+    res.status(400).json({ error: "text is required" });
+    return;
+  }
+
+  const quote: Quote = { id: quotes.length + 1, text, author };
+  quotes.push(quote);
+  res.status(201).json(quote);
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: "Route not found" });
+});
+
+app.listen(3000, () => {
+  console.log("Express is running on http://localhost:3000");
+});
+`,
+    reqs: [
+      ["GET", "/quotes"],
+      ["POST", "/quotes", '{ "text": "Ship it.", "author": "Me" }'],
+      ["POST", "/quotes", '{ "author": "No text here" }'],
+    ],
+  },
+  "route-order": {
+    title: "index.ts",
+    hint: "Try it: this <code>404</code> is in the wrong place. Move the whole <code>app.use(...)</code> block to just above <code>app.listen</code>, run again, and send the same requests.",
+    code: `import express from "express";
+
+const app = express();
+
+app.use((req, res) => {
+  res.status(404).json({ error: "Route not found" });
+});
+
+app.get("/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+app.get("/quotes", (req, res) => {
+  res.json([{ id: 1, text: "Make it work, then make it right.", author: "Kent Beck" }]);
+});
+
+app.listen(3000, () => {
+  console.log("Express is running on http://localhost:3000");
+});
+`,
+    reqs: [["GET", "/health"], ["GET", "/quotes"], ["GET", "/nope"]],
+  },
+};
+
+const q = new URLSearchParams(location.search);
+const key = EXAMPLES[q.get("ex")] ? q.get("ex") : "first-server";
+const ex = EXAMPLES[key];
+const $ = (id) => document.getElementById(id);
+const code = $("code"), term = $("term"), out = $("out");
+let app = null;
+
+$("title").textContent = ex.title;
+$("hint").innerHTML = ex.hint;
+code.value = ex.code;
+
+function gutter() {
+  const n = code.value.split("\n").length;
+  $("gutter").textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n");
+  $("gutter").scrollTop = code.scrollTop;
+}
+code.addEventListener("input", gutter);
+code.addEventListener("scroll", () => { $("gutter").scrollTop = code.scrollTop; });
+code.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const s = code.selectionStart;
+    code.setRangeText("  ", s, code.selectionEnd, "end");
+    gutter();
+  }
+});
+gutter();
+
+function log(cls, text) {
+  const span = document.createElement("span");
+  if (cls) span.className = cls;
+  span.textContent = text + "\n";
+  term.appendChild(span);
+  term.scrollTop = term.scrollHeight;
+}
+function clearTerm() { term.textContent = ""; }
+
+function runServer() {
+  clearTerm();
+  app = null;
+  let js;
+  try {
+    js = transform(code.value, { transforms: ["typescript", "imports"] }).code;
+  } catch (e) {
+    log("err", "Syntax error: " + e.message);
+    return;
+  }
+  const fakeConsole = {
+    log: (...a) => log("", a.map(String).join(" ")),
+    error: (...a) => log("err", a.map(String).join(" ")),
+    warn: (...a) => log("err", a.map(String).join(" ")),
+  };
+  const created = [];
+  const expressFn = () => { const a = window.__express(); created.push(a); return a; };
+  expressFn.json = window.__express.json;
+  const requireFn = (name) => {
+    if (name === "express") return expressFn;
+    throw new Error("Cannot find module '" + name + "'. This sandbox only has express.");
+  };
+  try {
+    new Function("require", "console", js)(requireFn, fakeConsole);
+  } catch (e) {
+    log("err", String(e && e.stack ? e.stack.split("\n").slice(0, 3).join("\n") : e));
+    return;
+  }
+  app = created[created.length - 1] || null;
+  if (!app) log("err", "No Express app found. Did you call express()?");
+}
+
+function render(method, path, res, ms) {
+  if (out.querySelector(".empty")) out.textContent = "";
+  const card = document.createElement("div");
+  card.className = "card";
+  const cls = res.status >= 500 ? "s5" : res.status >= 400 ? "s4" : "s2";
+  const names = { 200: "OK", 201: "Created", 400: "Bad Request", 404: "Not Found", 500: "Internal Server Error" };
+  const head = document.createElement("div");
+  head.className = "head";
+  head.innerHTML = '<span class="pill ' + cls + '"></span><span></span>';
+  head.children[0].textContent = res.status + " " + (names[res.status] || "");
+  head.children[1].textContent = method + " " + path;
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = "Content-Type: " + (res.headers["content-type"] || "none") + "   " + ms + " ms   " + res.body.length + " B";
+  const pre = document.createElement("pre");
+  let body = res.body;
+  if ((res.headers["content-type"] || "").indexOf("json") !== -1) {
+    try { body = JSON.stringify(JSON.parse(body), null, 2); } catch (e) {}
+  }
+  pre.textContent = body === "" ? "(empty body)" : body;
+  card.append(head, meta, pre);
+  out.prepend(card);
+}
+
+async function send(method, path, body) {
+  if (!app) { log("err", "The server is not running. Press Run server first."); return; }
+  const headers = {};
+  let b;
+  if (body && body.trim() !== "") { b = body; headers["Content-Type"] = "application/json"; }
+  const t = performance.now();
+  const res = await app.handle({ method, path, headers, body: b });
+  render(method, path, res, Math.max(1, Math.round(performance.now() - t)));
+}
+
+const chips = $("chips");
+ex.reqs.forEach((r, i) => {
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.textContent = r[0] + " " + r[1] + (r[2] ? " " + (r[2].indexOf('"text"') === -1 ? "(no text)" : "(valid)") : "");
+  b.addEventListener("click", () => {
+    $("method").value = r[0]; $("path").value = r[1]; $("body").value = r[2] || "";
+    [...chips.children].forEach((c) => c.classList.remove("on"));
+    b.classList.add("on");
+    send(r[0], r[1], r[2]);
+  });
+  chips.appendChild(b);
+});
+$("method").value = ex.reqs[0][0]; $("path").value = ex.reqs[0][1]; $("body").value = ex.reqs[0][2] || "";
+
+$("run").addEventListener("click", () => { runServer(); out.innerHTML = '<div class="empty">Responses will show up here.</div>'; });
+$("reset").addEventListener("click", () => { code.value = ex.code; gutter(); runServer(); out.innerHTML = '<div class="empty">Responses will show up here.</div>'; });
+$("send").addEventListener("click", () => send($("method").value, $("path").value, $("body").value));
+$("path").addEventListener("keydown", (e) => { if (e.key === "Enter") $("send").click(); });
+
+runServer();
+</script>
+</body>
+</html>
