@@ -63,8 +63,13 @@ textarea.body{width:100%;margin-top:6px;border:1px solid #bfc9d4;border-radius:6
   </div>
 </div>
 <script type="module">
-import { transform } from "https://cdn.jsdelivr.net/npm/sucrase@3.35.0/+esm";
 import "./express-shim.js";
+let transform = null;
+try {
+  ({ transform } = await import("./sucrase.js"));
+} catch (e) {
+  document.getElementById("term").innerHTML = '<span class="err">The practice box could not load. Check your internet connection and refresh the page.</span>';
+}
 
 const EXAMPLES = {
   "first-server": {
@@ -230,6 +235,7 @@ function log(cls, text) {
 function clearTerm() { term.textContent = ""; }
 
 function runServer() {
+  if (!transform) return;
   clearTerm();
   app = null;
   let js;
