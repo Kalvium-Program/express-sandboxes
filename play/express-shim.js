@@ -2,6 +2,11 @@
 // It mimics the parts of Express 5 used in this Learning Unit: routes, app.use,
 // express.json(), req.body, res.status(), res.json(), res.send(), and the default 404.
 (function (root) {
+  function elog(text) {
+    if (typeof root.__expressLog === "function") root.__expressLog(text);
+    else if (typeof console !== "undefined") console.error(text);
+  }
+
   function escapeHtml(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
@@ -109,11 +114,11 @@
         var i = 0;
         function fail(err, status) {
           if (sent) {
-            if (typeof console !== "undefined") console.error((err && err.code ? "Error [" + err.code + "]: " : "") + (err && err.message ? err.message : String(err)));
+            elog((err && err.code ? "Error [" + err.code + "]: " : "") + (err && err.message ? err.message : String(err)));
             return;
           }
           var s = status || err.status || err.statusCode || 500;
-          if (s === 500 && typeof console !== "undefined") console.error(err && err.stack ? err.stack : String(err));
+          if (s === 500) elog(err && err.stack ? String(err.stack).split("\n")[0] : String(err));
           res.statusCode = s;
           out.headers["content-type"] = "text/html; charset=utf-8";
           finish(errorPage(s === 500 ? (err && err.stack ? err.stack : String(err)) : (err && err.name ? err.name + ": " + err.message : String(err))));

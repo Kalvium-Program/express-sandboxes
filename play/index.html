@@ -201,6 +201,7 @@ const q = new URLSearchParams(location.search);
 const key = EXAMPLES[q.get("ex")] ? q.get("ex") : "first-server";
 const ex = EXAMPLES[key];
 const $ = (id) => document.getElementById(id);
+window.__expressLog = (t) => log("err", t);
 const code = $("code"), term = $("term"), out = $("out");
 let app = null;
 
