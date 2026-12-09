@@ -20,6 +20,7 @@ button.primary:hover{background:#1e40af}
 .editor{position:relative;flex:1;min-height:0;display:flex;background:#f6f8fa}
 .gutter{padding:10px 8px 10px 10px;text-align:right;color:#8b97a5;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none;overflow:hidden;white-space:pre}
 textarea.code{flex:1;border:0;outline:0;resize:none;background:transparent;color:#111827;padding:10px 10px 10px 4px;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;tab-size:2}
+.state{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px}.state.off{background:#e5e7eb;color:#374151}.state.on{background:#dcfce7;color:#166534}.state.bad{background:#fee2e2;color:#991b1b}
 .hint{padding:7px 10px;background:#eff6ff;border-top:1px solid #bfdbfe;color:#1e3a8a;font-size:13px}
 .right{background:#fff}
 .sec{padding:8px 10px;border-bottom:1px solid #dce3eb}
@@ -47,12 +48,12 @@ textarea.body{width:100%;margin-top:6px;border:1px solid #bfc9d4;border-radius:6
 <body>
 <div class="app">
   <div class="pane left">
-    <div class="bar"><span class="title" id="title">index.ts</span><button class="primary" id="run">Run server</button><button id="reset">Reset code</button></div>
+    <div class="bar"><span class="title" id="title">index.ts</span><span class="state off" id="state">Server stopped</span><button class="primary" id="run">Run server</button><button id="reset">Reset code</button></div>
     <div class="editor"><div class="gutter" id="gutter"></div><textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
     <div class="hint" id="hint"></div>
   </div>
   <div class="pane right">
-    <div class="sec"><h4>Terminal</h4><div class="term" id="term"><span class="dim">Press Run server to start.</span></div></div>
+    <div class="sec"><h4>Terminal</h4><div class="term" id="term"><span class="dim">The server is stopped. Press the blue Run server button to start it.</span></div></div>
     <div class="sec">
       <h4>Send a request</h4>
       <div class="chips" id="chips"></div>
@@ -234,16 +235,22 @@ function log(cls, text) {
   term.scrollTop = term.scrollHeight;
 }
 function clearTerm() { term.textContent = ""; }
+function setState(kind, text) { const el = $("state"); el.className = "state " + kind; el.textContent = text; }
+function flash() { term.style.outline = "2px solid #60a5fa"; setTimeout(() => { term.style.outline = ""; }, 450); }
 
 function runServer() {
   if (!transform) return;
   clearTerm();
   app = null;
+  setState("off", "Server stopped");
+  flash();
+  log("dim", "$ npm start");
   let js;
   try {
     js = transform(code.value, { transforms: ["typescript", "imports"] }).code;
   } catch (e) {
     log("err", "Syntax error: " + e.message);
+    setState("bad", "Crashed");
     return;
   }
   const fakeConsole = {
@@ -262,10 +269,12 @@ function runServer() {
     new Function("require", "console", js)(requireFn, fakeConsole);
   } catch (e) {
     log("err", String(e && e.stack ? e.stack.split("\n").slice(0, 3).join("\n") : e));
+    setState("bad", "Crashed");
     return;
   }
   app = created[created.length - 1] || null;
-  if (!app) log("err", "No Express app found. Did you call express()?");
+  if (!app) { log("err", "No Express app found. Did you call express()?"); setState("bad", "Crashed"); return; }
+  setState("on", "Server running on port 3000");
 }
 
 function render(method, path, res, ms) {
@@ -293,7 +302,7 @@ function render(method, path, res, ms) {
 }
 
 async function send(method, path, body) {
-  if (!app) { log("err", "The server is not running. Press Run server first."); return; }
+  if (!app) { clearTerm(); log("err", "Nothing is listening on port 3000. Press the blue Run server button first."); flash(); return; }
   const headers = {};
   let b;
   if (body && body.trim() !== "") { b = body; headers["Content-Type"] = "application/json"; }
@@ -322,7 +331,6 @@ $("reset").addEventListener("click", () => { code.value = ex.code; gutter(); run
 $("send").addEventListener("click", () => send($("method").value, $("path").value, $("body").value));
 $("path").addEventListener("keydown", (e) => { if (e.key === "Enter") $("send").click(); });
 
-runServer();
 </script>
 </body>
 </html>
