@@ -21,10 +21,6 @@ app.get("/quotes", (req, res) => {
   res.json(quotes);
 });
 
-app.use((req, res) => {
-  res.status(404).json({ error: "Route not found" });
-});
-
 app.listen(3000, () => {
   console.log("Express is running on http://localhost:3000");
 });

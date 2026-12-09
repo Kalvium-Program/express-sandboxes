@@ -90,7 +90,7 @@ app.listen(3000, () => {
   },
   "quotes-routes": {
     title: "index.ts",
-    hint: "Try it: change the <code>404</code> to <code>410</code> in the last route, run again, and send <code>/nope</code>.",
+    hint: "Try it: add a route for <code>GET /about</code> that sends <code>{ name: \"QuoteBox\" }</code>, run again, and send it. Then send <code>/nope</code> and look at the reply. It is an HTML page, not JSON.",
     code: `import express from "express";
 
 interface Quote {
@@ -112,10 +112,6 @@ app.get("/health", (req, res) => {
 
 app.get("/quotes", (req, res) => {
   res.json(quotes);
-});
-
-app.use((req, res) => {
-  res.status(404).json({ error: "Route not found" });
 });
 
 app.listen(3000, () => {
