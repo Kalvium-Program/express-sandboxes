@@ -20,6 +20,6 @@ console.log("");
 await send("GET", "/quotes");
 await send("POST", "/quotes", JSON.stringify({"text":"Ship it.","author":"Me"}));
 await send("GET", "/quotes");
-await send("POST", "/quotes", JSON.stringify({"author":"No text"}));
+await send("POST", "/quotes", '{ "text": "Oops", }');
 console.log("--- done ---");
 process.exit(0);

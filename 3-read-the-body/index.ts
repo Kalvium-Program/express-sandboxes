@@ -21,15 +21,7 @@ app.get("/quotes", (req, res) => {
 });
 
 app.post("/quotes", (req, res) => {
-  console.log("req.body is", req.body);
-  const text = req.body?.text;
-  const author = req.body?.author ?? "Unknown";
-
-  if (typeof text !== "string" || text.trim() === "") {
-    res.status(400).json({ error: "text is required" });
-    return;
-  }
-
+  const { text, author } = req.body;
   const quote: Quote = { id: quotes.length + 1, text, author };
   quotes.push(quote);
   res.status(201).json(quote);
