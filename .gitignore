@@ -1,2 +1,9 @@
 node_modules
 o.txt
+*.png
+*.mjs
+*.bak
+embed*.html
+live*.html
+srv.py
+play/
