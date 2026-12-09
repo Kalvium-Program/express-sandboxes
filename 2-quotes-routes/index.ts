@@ -21,10 +21,6 @@ app.get("/quotes", (req, res) => {
   res.json(quotes);
 });
 
-app.get("/quotes/1", (req, res) => {
-  res.json(quotes[0]);
-});
-
 app.use((req, res) => {
   res.status(404).json({ error: "Route not found" });
 });

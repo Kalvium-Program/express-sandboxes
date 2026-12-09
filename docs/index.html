@@ -114,10 +114,6 @@ app.get("/quotes", (req, res) => {
   res.json(quotes);
 });
 
-app.get("/quotes/1", (req, res) => {
-  res.json(quotes[0]);
-});
-
 app.use((req, res) => {
   res.status(404).json({ error: "Route not found" });
 });
@@ -126,7 +122,7 @@ app.listen(3000, () => {
   console.log("Express is running on http://localhost:3000");
 });
 `,
-    reqs: [["GET", "/health"], ["GET", "/quotes"], ["GET", "/quotes/1"], ["GET", "/nope"]],
+    reqs: [["GET", "/health"], ["GET", "/quotes"], ["GET", "/nope"]],
   },
   "read-the-body": {
     title: "index.ts",

@@ -19,7 +19,6 @@ console.log("--- sending requests ---");
 console.log("");
 await send("GET", "/health");
 await send("GET", "/quotes");
-await send("GET", "/quotes/1");
 await send("GET", "/nope");
 console.log("--- done ---");
 process.exit(0);
